@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraud-detection-deployment
+  namespace: fraud-detection-prod
+  labels:
+    app: fraud-predictor
+spec:
+  replicas: 3 # High Availability ReplicaSet Configuration
+  selector:
+    matchLabels:
+      app: fraud-predictor
+  template:
+    metadata:
+      labels:
+        app: fraud-predictor
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8000"
+    spec:
+      containers:
+      - name: fraud-api-container
+        image: your-dockerhub-username/fraud-detection-api:latest # Change to your image registry path
+        ports:
+        - containerPort: 8000
+        resources:
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraud-detection-service
+  namespace: fraud-detection-prod
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: 8000
+  selector:
+    app: fraud-predictor
